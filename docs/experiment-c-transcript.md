@@ -48,10 +48,10 @@ layer,s_w,s_kv,interaction
 
 ```json
 [
-{"w_swap": [4, 15], "kv_swap": [18, 25]},
-{"w_swap": [20, 15], "kv_swap": [18, 25]},
-{"w_swap": [4, 15], "kv_swap": [18, 19]},
-{"w_swap": [20, 15], "kv_swap": [18, 19]}
+  {"w_swap": [4, 15], "kv_swap": [18, 25]},
+  {"w_swap": [20, 15], "kv_swap": [18, 25]},
+  {"w_swap": [4, 15], "kv_swap": [18, 19]},
+  {"w_swap": [20, 15], "kv_swap": [18, 19]}
 ]
 ```
 

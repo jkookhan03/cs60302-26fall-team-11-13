@@ -37,12 +37,12 @@ The test contrast `NLL(sensitivity) − NLL(interaction)` was **+0.009884**, wit
 
 GPT-6.2 Sol (Work, Medium) generated four proposals in one response using the training-profile summary. The four proposals matched the formula shortlist in the same order. Both selection procedures retained the independent allocation after including it as the common incumbent. Both final test NLLs were **2.478989**, and `NLL(formula) − NLL(LLM)` was exactly **0** with a **[0, 0]** interval because the allocations were identical. [Full prompt and response](experiment-c-transcript.md)
 
-C reused all **80** validation scores needed for the incumbent and the four alternatives and added **zero** test scores. This was a follow-up on the same 32 test documents after the original A+B run. The 4/4 overlap describes this one response and one candidate set. [Experiment C figure](assets/final-results/experiment_C.png)
+C reused all **80** validation scores needed for the incumbent and the four alternatives and added **zero** test scores. The full validation and test score tables are byte-identical across the two runs. This was a follow-up on the same 32 test documents after the original A+B run. The 4/4 overlap describes this one response and one candidate set. [Experiment C figure](assets/final-results/experiment_C.png)
 
 ## Run records and verification
 
 - The original A+B notebook log records a completed Tesla T4 run with five unique allocations × 32 test documents = **160** scored windows. The reported scorer time was **71.8 seconds**. The A+B+C export includes eight condition labels mapped to those same five unique allocations.
-- The archived score table, contrast table, and JSON agree. The saved policy maps match the original 05 handoff. All contrast point estimates can be reproduced from the exported condition means. The intervals are the evaluation's recorded intervals. Independently recalculating them requires the document-level scores.
+- Recalculation from the archived document scores reproduced the reported validation and test NLLs, selection decisions, and all paired 95% intervals for both runs. The four runner profile exports also reproduced the layer effects and proposal lists. [Audit guide and evidence](final-results-audit.md)
 - Recorded runtime and peak allocation describe this simulated evaluation. Scope is one model, one corpus, one bit budget, and one local search setting. Deployment measurements would require packed kernels and a separate memory and throughput benchmark.
 
 The run exports contain the full precision maps, scores, and runtime metadata. [Condition scores](assets/final-results/summary.csv) · [Paired contrasts](assets/final-results/contrasts.csv) · [Full result JSON](assets/final-results/results.json)
