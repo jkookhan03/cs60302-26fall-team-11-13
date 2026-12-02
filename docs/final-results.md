@@ -35,7 +35,7 @@ The test contrast `NLL(sensitivity) − NLL(interaction)` was **+0.009884**, wit
 
 ## C. The LLM and formula nominated the same four alternatives
 
-GPT-6.2 Sol (Work, Medium) generated four proposals in one response using the training-profile summary. The four proposals matched the formula shortlist as a set. Both selection procedures retained the independent allocation after including it as the common incumbent. Both final test NLLs were **2.478989**, and `NLL(formula) − NLL(LLM)` was exactly **0** with a **[0, 0]** interval because the allocations were identical.
+GPT-6.2 Sol (Work, Medium) generated four proposals in one response using the training-profile summary. The four proposals matched the formula shortlist in the same order. Both selection procedures retained the independent allocation after including it as the common incumbent. Both final test NLLs were **2.478989**, and `NLL(formula) − NLL(LLM)` was exactly **0** with a **[0, 0]** interval because the allocations were identical. [Full prompt and response](experiment-c-transcript.md)
 
 C reused all **80** validation scores needed for the incumbent and the four alternatives and added **zero** test scores. This was a follow-up on the same 32 test documents after the original A+B run. The 4/4 overlap describes this one response and one candidate set. [Experiment C figure](assets/final-results/experiment_C.png)
 
