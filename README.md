@@ -8,6 +8,8 @@ This project evaluates layer-wise precision choices for model weights (W) and th
 | B | Compare independent, sensitivity-selected, and interaction-aware allocations under the same 4/8-bit layer budgets. |
 | C (optional) | Compare LLM-proposed layer allocations with a formula baseline under the same constraints. |
 
+The completed runs and slide plan are available in the [final experiment report](docs/final-results.md) and [final presentation outline](docs/final-presentation.md).
+
 ## Start in Colab
 
 Each [notebook](notebooks) includes the shared Python code. Upload the assigned IPYNB to Colab, select **Runtime → Change runtime type → GPU**, and choose **Runtime → Run all**. Authorize Drive access when prompted. Outputs and checkpoints go to **My Drive → WKV_experiments** by default.
