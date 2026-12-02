@@ -1,4 +1,4 @@
-"""Check both archived runs from their exported scores without loading the model."""
+"""Check the archived experiments from their exported scores without loading the model."""
 
 import csv
 import math
@@ -14,8 +14,9 @@ sys.path.insert(0, str(ROOT))
 
 from src.allocation import FP16, Policy, best_policy, llm_prompt, paired_ci, parse_llm_candidates, rank_candidates
 from src.layer_profile import merge_profiles, profile_filename
-from src.records import DocumentScore, SCORE_FIELDS, average_nll, digest, load_json, read_csv
+from src.records import DocumentScore, PREFIX, SCORED, SCORE_FIELDS, average_nll, digest, load_json, read_csv
 from src.report import CONTRAST_FIELDS, SUMMARY_FIELDS
+from src.windows import DATASET_REVISION
 
 
 EXPORTS = ROOT / "docs" / "assets" / "final-results"
@@ -34,8 +35,9 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def score_groups(split, protocol_id, windows):
-    path = AUDIT / f"{split}-document-scores.csv"
+def score_groups(split, protocol_id, windows, *, path=None):
+    if path is None:
+        path = AUDIT / f"{split}-document-scores.csv"
     stage = {"validation": "core_validation", "test": "test"}[split]
     groups = {}
     allowed = set(windows)
@@ -188,6 +190,106 @@ def check_run(run, report, effects, profile_cost, validation, test, test_ids):
     print(f"{run}: verified {len(policies)} test conditions and {len(expected)} paired contrasts.")
 
 
+def check_fresh_contrasts(path, report, documents, windows):
+    pairs = {
+        "surrogate_minus_hybrid_round1": ("interaction_surrogate_only", "interaction_round1"),
+        "sensitivity_minus_independent": ("sensitivity_round1", "independent"),
+    }
+    rows = read_csv(path / "contrasts.csv", (
+        "contrast", "left", "right", "estimate", "low", "high", "perplexity_change_pct",
+        "perplexity_change_low_pct", "perplexity_change_high_pct", "same_policy",
+    ))
+    csv_by_name = {row["contrast"]: row for row in rows}
+    require(len(rows) == 2 and set(csv_by_name) == set(pairs) == set(report["contrasts"]),
+            "Unexpected run 09 contrasts")
+    wins = {}
+    for name, (left, right) in pairs.items():
+        differences = [documents[left][window].nll - documents[right][window].nll for window in windows]
+        bounds = (math.fsum(differences) / len(differences), *paired_ci(differences))
+        saved = report["contrasts"][name]
+        require((saved["left"], saved["right"]) == (left, right) and saved["same_policy"] is False and
+                tuple(saved[key] for key in ("estimate", "low", "high")) == bounds,
+                f"Run 09 contrast or interval differs for {name}")
+        for delta, key in zip(bounds, ("perplexity_change_pct", "perplexity_change_low_pct",
+                                       "perplexity_change_high_pct")):
+            require(math.isclose(100 * math.expm1(delta), saved[key], rel_tol=1e-12, abs_tol=1e-12),
+                    f"Run 09 perplexity change differs for {name}")
+        require(csv_by_name[name] == {"contrast": name, **{key: str(value) for key, value in saved.items()}},
+                f"Run 09 contrast CSV differs for {name}")
+        wins[name] = sum(value > 0 for value in differences)
+    return wins
+
+
+def check_fresh_run(original_splits):
+    path = EXPORTS / "followup-09"
+    report = load_json(path / "results.json")
+    lock = load_json(path / "fresh-test-lock.json")
+    complete = load_json(path / "test-completion-record.json")
+    core = load_json(AUDIT / "run-ab" / "core-policy-lock.json")
+    settings = lock["settings"]
+    require(digest(lock) == complete["test_input_id"] == report["test_input_id"] and
+            digest(report["environment"])[:16] == complete["cache_signature"] and
+            report["environment"] == complete["environment"], "Run 09 completion record differs")
+    require(settings["original_core_id"] == digest(core) and lock["original_protocol_id"] == core["protocol_id"]
+            and settings["second_round"] is False and lock["round_two_id"] is None
+            and report["round_two"] is None and report["seed"] == settings["fresh_seed"],
+            "Run 09 settings differ from the planned follow-up")
+    require(report["dataset_revision"] == DATASET_REVISION and report["environment"] == core["environment"]
+            and report["prefix_tokens"] == report["environment"]["prefix_tokens"] == PREFIX,
+            "Run 09 dataset or scorer metadata differs")
+
+    policies = {
+        "independent": core["policies"]["independent"],
+        "sensitivity_round1": core["policies"]["sensitivity"],
+        "interaction_round1": core["policies"]["interaction"],
+        "interaction_surrogate_only": core["candidates"]["interaction"][0],
+    }
+    require(lock["policies"] == policies == {name: score["policy"] for name, score in report["scores"].items()}
+            and policies["interaction_round1"] == policies["independent"], "Run 09 used different maps")
+
+    index = read_csv(path / "window_index.csv", ("window_id", "document_id", "start"))
+    windows = [row["window_id"] for row in index]
+    articles = {row["document_id"] for row in index}
+    previous_articles = {window.rsplit(":", 1)[0] for split in original_splits.values() for window in split}
+    require(len(windows) == len(set(windows)) == len(articles) == 32 == report["n_documents"]
+            == settings["fresh_documents"] and not articles & previous_articles
+            and report["source_split"] == "train" and report["tokens_per_document"] == SCORED
+            and all(row["document_id"].startswith("train:") and int(row["start"]) >= 0
+                    and row["window_id"] == f"fresh:{row['document_id']}:{int(row['start']):06d}"
+                    for row in index), "Run 09 article index differs or overlaps an original split")
+
+    test = score_groups("test", report["test_input_id"], windows, path=path / "test_document_scores.csv")
+    keys = {name: Policy.from_json(bits).key for name, bits in policies.items()}
+    require(report["original_surrogate_only_validation_nll"] ==
+            core["validation_nll"][keys["interaction_surrogate_only"]],
+            "Run 09 formula-only validation NLL differs from the original lock")
+    require(set(test) == set(keys.values()) and len(test) == report["unique_test_policies"] == 3
+            and report["test_document_evaluations"] == 96, "Run 09 score coverage differs")
+    documents = {name: test[key] for name, key in keys.items()}
+    summary = read_csv(path / "summary.csv", ("condition", "nll_nats_per_token", "perplexity",
+                                             "n_documents", "n_tokens", "policy_key"))
+    require(len(summary) == len(policies) and {row["condition"] for row in summary} == set(policies),
+            "Unexpected run 09 summary conditions")
+    for row in summary:
+        name = row["condition"]
+        scores, saved = documents[name], report["scores"][name]
+        nll = average_nll(scores)
+        require(nll == saved["nll"] == float(row["nll_nats_per_token"])
+                and math.isclose(math.exp(nll), saved["perplexity"], rel_tol=1e-12)
+                and float(row["perplexity"]) == saved["perplexity"]
+                and len(scores) == saved["n_documents"] == int(row["n_documents"]) == 32
+                and saved["n_tokens"] == int(row["n_tokens"]) == 32 * SCORED
+                and row["policy_key"] == keys[name], f"Run 09 summary differs for {name}")
+
+    require(report["primary_contrast"] == "surrogate_minus_hybrid_round1" and
+            lock["contrasts"] == {label: {"left": row["left"], "right": row["right"]}
+                                  for label, row in report["contrasts"].items()},
+            "Run 09 contrast definitions differ")
+    wins = check_fresh_contrasts(path, report, documents, windows)
+    primary = wins[report["primary_contrast"]]
+    print(f"run-09: verified 96 document scores and two paired contrasts; {primary}/32 favor the validated map.")
+
+
 def main():
     with (AUDIT / "window-index.csv").open(encoding="utf-8", newline="") as handle:
         ordered = list(csv.DictReader(handle))
@@ -207,7 +309,8 @@ def main():
     for run, report in (("run-ab", original), ("run-abc", followup)):
         check_run(run, report, effects, profile_cost, validation, test, splits["test"])
         check_csv_exports(AUDIT / run if run == "run-ab" else EXPORTS, report)
-    print("Both runs reproduce exactly from the archived scores.")
+    check_fresh_run(splits)
+    print("All reported NLL means and paired intervals reproduce from the archived scores.")
 
 
 if __name__ == "__main__":

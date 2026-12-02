@@ -6,7 +6,7 @@ Run this from the repository root to reproduce the layer effects, validation sel
 python scripts/verify_final_results.py
 ```
 
-The verifier uses the recorded window order, which preserves the pairing and the seeded bootstrap draws. It checks the selected policies and provenance links for the original A+B run and the A+B+C follow-up.
+The verifier uses the recorded window order, which preserves the pairing and the seeded bootstrap draws. It checks the selected policies and provenance links for the original A+B run, the A+B+C follow-up, and the separate fresh-article evaluation in run 09.
 
 ## Shared scores
 
@@ -36,3 +36,14 @@ The two Drive exports contain byte-identical copies of these score tables. The a
 | C formula minus LLM | 0.000000 | [0.000000, 0.000000] |
 
 Both runs reproduced the saved values exactly at full precision. The locked LLM reply matched the four formula candidates in order. Both retained the same independent allocation, which gave a paired difference of exactly zero for each test document. C reused the scores for all 80 of its validation comparisons and all final test conditions.
+
+## Run 09 audit
+
+Run 09 scored three distinct allocations on 32 project-unused WikiText-2 articles, with 768 targets per article. The archive includes 96 document scores, the fresh article index, the frozen allocation choices, and the completion record. The three maps come from the original independent allocation, the sensitivity validation winner, and the first-ranked interaction formula candidate. The validated interaction map is an alias of the independent map. [Run 09 audit files](assets/final-results/followup-09)
+
+| Contrast | Estimate (nats/token) | Recomputed 95% interval |
+| --- | ---: | --- |
+| Formula only minus interaction-validated | +0.023926 | [+0.018431, +0.030014] |
+| Sensitivity minus independent | +0.002397 | [−0.002023, +0.006829] |
+
+The verifier checks the maps against the original policy lock, excludes previously used article IDs, and reproduces both intervals from the 96 raw rows. The original local Drive ZIP retains the full tokenized manifest. The fresh article index is sufficient for the published score audit. [Fresh article index](assets/final-results/followup-09/window_index.csv) · [Raw document scores](assets/final-results/followup-09/test_document_scores.csv)

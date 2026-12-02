@@ -1,6 +1,6 @@
 # Final experiment results
 
-All planned core experiments (A and B) and the optional LLM follow-up (C) completed. The clearest result is that the interaction-aware search retained the independent allocation. That allocation had lower test NLL than the sensitivity-selected swap under the same bit budgets.
+The strongest result came from run 09. Under the same W and KV bit budgets, the allocation selected after validation had lower NLL than the interaction formula’s first choice on **30 of 32 previously unused articles**. The formula-only allocation had **2.42% higher perplexity**. Validation selected the original independent allocation.
 
 ## Setup
 
@@ -33,6 +33,22 @@ The sensitivity search promoted weight layer 8 from 4 to 8 bits and demoted weig
 
 The test contrast `NLL(sensitivity) − NLL(interaction)` was **+0.009884**, with a 95% interval of **[+0.004634, +0.015717]**. The independent and interaction-aware methods selected the same map, so their test difference is exactly zero. This result concerns the tested allocations in the search neighborhood. [Experiment B figure](assets/final-results/experiment_B.png)
 
+## Run 09. Validation screened out the formula’s first choice
+
+The follow-up evaluates the ablation proposed at the midterm. The three distinct allocations were fixed before scoring: the independent allocation retained by interaction-aware validation, the sensitivity-selected allocation, and the first-ranked interaction formula candidate selected by the formula alone. We used 32 articles from the official WikiText-2 training split that were unused in the project. Their article IDs and token windows are disjoint from the original profiling, validation, and test samples. The model, bit budgets, scoring protocol, and 768 targets per document stayed fixed.
+
+| Allocation | Fresh-test NLL | Fresh-test perplexity |
+| --- | ---: | ---: |
+| Independent and interaction-validated | **2.480326** | **11.9452** |
+| Sensitivity-selected | 2.482722 | 11.9738 |
+| Interaction formula only, rank 1 | 2.504252 | 12.2344 |
+
+The formula predicted that its first choice would reduce NLL by **0.06416** relative to the incumbent. Actual validation NLL rose by **0.01781**, so the search rejected that candidate and retained the independent map. On the fresh article panel, `NLL(formula only) − NLL(interaction-validated)` was **+0.023926 nats/token**, with a paired 95% interval of **[+0.018431, +0.030014]**. Formula-only perplexity was **2.42% higher** relative to the validated allocation (95% interval **[+1.86%, +3.05%]**). The validated map had lower NLL on **30 of 32** articles.
+
+![Run 09 NLL differences and paired intervals. The formula-only difference is positive and the sensitivity comparison spans zero.](assets/final-results/followup-09/experiment_followup.png)
+
+The sensitivity comparison became less conclusive on the fresh panel. `NLL(sensitivity) − NLL(independent)` was **+0.002397**, with a 95% interval of **[−0.002023, +0.006829]**. The point estimate had the same direction as the original result, and the interval includes zero. Run 09 used the first-round allocations with 96 document evaluations across three distinct maps. [Run 09 scores](assets/final-results/followup-09/summary.csv) · [Paired contrasts](assets/final-results/followup-09/contrasts.csv) · [Run details](assets/final-results/followup-09/results.json)
+
 ## C. The LLM and formula nominated the same four alternatives
 
 GPT-6.2 Sol (Work, Medium) generated four proposals in one response using the training-profile summary. The four proposals matched the formula shortlist in the same order. Both selection procedures retained the independent allocation after including it as the common incumbent. Both final test NLLs were **2.478989**, and `NLL(formula) − NLL(LLM)` was exactly **0** with a **[0, 0]** interval because the allocations were identical. [Full prompt and response](experiment-c-transcript.md)
@@ -43,6 +59,7 @@ C reused all **80** validation scores needed for the incumbent and the four alte
 
 - The original A+B notebook log records a completed Tesla T4 run with five unique allocations × 32 test documents = **160** scored windows. The reported scorer time was **71.8 seconds**. The A+B+C export includes eight condition labels mapped to those same five unique allocations.
 - Recalculation from the archived document scores reproduced the reported validation and test NLLs, selection decisions, and all paired 95% intervals for both runs. The four runner profile exports also reproduced the layer effects and proposal lists. [Audit guide and evidence](final-results-audit.md)
+- For run 09, the archived raw scores reproduced all condition means and both paired 95% intervals. The run records link the tested maps to the original validation lock and the follow-up’s fresh evaluation plan. [Run 09 audit](final-results-audit.md#run-09-audit) · [Run 09 document scores](assets/final-results/followup-09/test_document_scores.csv)
 - Recorded runtime and peak allocation describe this simulated evaluation. Scope is one model, one corpus, one bit budget, and one local search setting. Deployment measurements would require packed kernels and a separate memory and throughput benchmark.
 
 The run exports contain the full precision maps, scores, and runtime metadata. [Condition scores](assets/final-results/summary.csv) · [Paired contrasts](assets/final-results/contrasts.csv) · [Full result JSON](assets/final-results/results.json)
