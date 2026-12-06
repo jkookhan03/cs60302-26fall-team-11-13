@@ -1,0 +1,33 @@
+{
+  "status": "passed",
+  "verified_utc": "2026-12-06T12:19:40.854267+00:00",
+  "models": {
+    "e2b": {
+      "protocol_id": "48236beea9e4162f39ecf64f5d4a287c1d48906a642bd9e2bc79fdc7cefd658e",
+      "archive_audit": "passed",
+      "raw_manifest_matches_no_bos": true,
+      "identical_768_targets_all_documents": true,
+      "official_wrapper_absolute_nll_difference": 0,
+      "profiling_evaluations": 688,
+      "validation_evaluations": 144,
+      "test_evaluations": 192
+    },
+    "e4b": {
+      "protocol_id": "e0fd8617801620854151720bc77e94435158d9cb2bb9e6f00833398b88057e7c",
+      "archive_audit": "passed",
+      "raw_manifest_matches_no_bos": true,
+      "identical_768_targets_all_documents": true,
+      "official_wrapper_absolute_nll_difference": 0,
+      "profiling_evaluations": 872,
+      "validation_evaluations": 144,
+      "test_evaluations": 224
+    }
+  },
+  "unit_tests": {
+    "passed": 39,
+    "command": "python -B -m unittest discover -s tests -v"
+  },
+  "source_and_protocol_provenance": "passed",
+  "markdown_file_links": "passed",
+  "scope": "BOS-corrected repeated evaluation on previously inspected test documents; conditional nominal intervals."
+}

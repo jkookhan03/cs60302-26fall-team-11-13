@@ -5,6 +5,11 @@ The first extension evaluates the pretrained `google/gemma-4-E2B` and
 E4B must pass the measured fit gate before the full experiment runs. No model is
 replaced with a prequantized checkpoint to make it fit.
 
+Use `--input-format bos` for the BOS-inclusive experiment. The CLI keeps
+`no-bos` as its compatibility default, so the flag is explicit in every command
+below. The [BOS rerun protocol](gemma-bos-protocol.md) fixes the comparison and
+documents prior exposure to the same test documents.
+
 ## Fixed protocol
 
 - Use an isolated Python 3.12 environment and `pip install -r requirements-gemma.txt`.
@@ -13,18 +18,20 @@ replaced with a prequantized checkpoint to make it fit.
 - Model revisions are pinned in `src/gemma_experiment.py`.
 - WikiText-2 uses the original pinned dataset revision, seed 42, 8 profiling
   articles, 16 validation articles, and 32 held-out test articles.
-- Each article supplies one 1,024-token window, a 256-token prefix, and 768 scored
-  targets. Batch size is one and scoring chunks contain 128 tokens. The inherited
-  protocol uses `add_special_tokens=False` and omits BOS. Completed results apply
-  to that format; the training-only BOS diagnostic below shows substantial E2B
-  sensitivity and motivates a separate BOS-inclusive experiment.
+- The raw manifest retains each article's 1,024-token window. BOS mode prepends
+  the loaded model's BOS token once: effective length 1,025 and prefix 257, with
+  the original 768 targets unchanged. No EOS or chat template is appended.
+  Batch size is one and scoring chunks contain 128 tokens. The original no-BOS
+  variant uses length 1,024 and prefix 256; its scores stay in a separate archive.
 - The Gemma extension uses a BF16 model and QDQ simulation. Embeddings, per-layer
   embeddings, normalization, and multimodal encoders are outside the decoder
   linear-weight quantization target. Actual tensors remain 16-bit.
 - Allocation is learned independently for each model. Existing Qwen layer maps,
   profiling scores, or candidate selections are never reused.
-- All contrasts, including the candidates-only ablation, are declared before
-  test scoring. These are a new planned experiment, not a reuse of Run 09 scores.
+- All contrasts, including the candidates-only ablation, are fixed before the
+  new test scoring. BOS profiles and selections are recomputed. The same Gemma
+  test documents were inspected in the earlier no-BOS run, so this is a corrected
+  repeated evaluation, not a new untouched confirmatory holdout.
 
 ## Physical cache units and equal budgets
 
@@ -47,11 +54,13 @@ value is recorded in `search-plan.json`. Nominal packed payload excludes scales
 and other model tensors and is not measured GPU memory.
 The KV budget counts logical retained elements. Native sliding-cache views can
 keep larger backing storage; the fit gate measures actual GPU memory separately.
+BOS mode retains 1,024 positions per global producer and 511 per sliding
+producer, versus 1,023 and 511 in the no-BOS variant.
 
 ## Fit gate
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py preflight --model e4b
+.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py preflight --model e4b --input-format bos
 ```
 
 The fit gate runs the scorer smoke checks and scores a full training window with
@@ -70,7 +79,7 @@ gate fails on the intended 24GB GPU.
 The scorer disables optional Hub kernels and uses native PyTorch SDPA.
 Correctness gates compare native versus QDQ-hooked caches at identical chunk
 sizes, cached versus uncached logits at identical sequence shapes (including
-1,023-token sliding-window rollover), causal suffix invariance, and exact
+sliding-window rollover), causal suffix invariance, and exact
 weight restoration. Cross-shape BF16 errors are recorded as diagnostics.
 An initial run was superseded after detecting a loader error: a whole-model BF16
 cast rounded native FP32 RoPE frequency buffers. Fresh loading now casts only
@@ -78,8 +87,8 @@ injected-model parameters, preserves native buffer values, and rejects non-FP32
 RoPE buffers. Regression tests check both buffer values and dtypes against
 Transformers loading. All reported results must come from the corrected loader;
 initial scores and calibration artifacts are excluded.
-Consequently all reported comparisons fix the 256-token prefix and 128-token
-chunk size and do not establish equivalence to serial decoding.
+Comparisons fix the prefix for each input format (257 with BOS, 256 without)
+and the 128-token chunk size; they do not establish serial-decoding equivalence.
 The corrected-loader E2B FP32 diagnostic records measured errors, train-window
 checks, and environment. FP32 checks use the same BF16-loaded weights converted
 to FP32, preserving native FP32 rotary buffers; they are not a separate checkpoint.
@@ -87,18 +96,23 @@ to FP32, preserving native FP32 rotary buffers; they are not a separate checkpoi
 ## Run and resume
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py run --model e4b
-.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py preflight --model e2b
-.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py run --model e2b
+.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py preflight --model e2b --input-format bos
+.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py run --model e2b --input-format bos
+.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py preflight --model e4b --input-format bos
+.\.venv\Scripts\python.exe scripts/run_gemma_experiments.py run --model e4b --input-format bos
 ```
 
 Run models sequentially on the single GPU. Output defaults to
-`results/gemma/<model>`, which is ignored by Git. `--output PATH` selects another
+`results/gemma-bos/<model>` for BOS or `results/gemma/<model>` without it; both
+are ignored by Git. `--output PATH` selects another
 directory. `--max-minutes N` pauses at a per-document checkpoint; repeating the
 same command resumes only missing scores. Source files, model revision,
 environment, geometry, and token manifest are frozen in the protocol. A change
 requires a fresh output directory. Do not relax a frozen protocol to reuse
 incompatible scores.
+Version 2 protocols additionally freeze the raw/effective lengths, BOS ID,
+formatted-window hash, and KV budget length. Version 1 no-BOS archives remain
+CPU-auditable; source changes prevent resuming them with the current runner.
 
 The training stage scores an all-4-bit baseline, every individual W upgrade,
 every physical KV upgrade, and every W/cache-source joint upgrade. It then
@@ -118,8 +132,8 @@ of modeling interactions; a negative value favors the interaction method.
 ## Verify the completed evidence
 
 ```powershell
-python scripts/run_gemma_experiments.py audit --model e4b
-python scripts/run_gemma_experiments.py audit --model e2b
+python scripts/run_gemma_experiments.py audit --model e2b --input-format bos
+python scripts/run_gemma_experiments.py audit --model e4b --input-format bos
 ```
 
 The audit needs Python only. It recomputes profiling effects, candidate rankings,
@@ -136,6 +150,19 @@ Qwen and Gemma. BF16 versus the original Qwen FP16 run, different architectures,
 and the fixed per-cost-group search space are explicit scope differences.
 
 ## Independent reference and input-format diagnostics
+
+For either BOS model, run the independent full-wrapper comparison after its
+preflight and before its full experiment, with no other GPU job running:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/diagnostics/verify_gemma_bos_reference.py --reference-dir results/gemma-bos/e2b --output results/gemma-bos/e2b-official-reference.json
+.\.venv\Scripts\python.exe scripts/diagnostics/verify_gemma_bos_reference.py --reference-dir results/gemma-bos/e4b --output results/gemma-bos/e4b-official-reference.json
+```
+
+This loads the pinned official `Gemma4ForConditionalGeneration`, derives BOS
+inputs independently from the raw manifest, and compares the first profiling
+window's BF16 score at absolute tolerance 1e-7. It reads no validation/test scores.
+`--cache-dir PATH` overrides the local checkpoint cache.
 
 The completed E2B official full-wrapper check exactly matches the corrected
 scorer on the first profiling window. A separate exploratory check on all eight
@@ -154,6 +181,5 @@ Run this diagnostic only when the experiment GPU queue is idle:
 The [executed FP32 diagnostic](../scripts/diagnostics/diagnose_e2b_fp32.py) and
 its [output](assets/gemma-validation/diagnose-e2b-fp32.json) additionally document
 cross-shape arithmetic sensitivity. Neither diagnostic replaces the frozen
-experiment or changes its selection. A BOS-inclusive comparison must use a new
-protocol and fresh profiling, selection, and held-out scores for every method;
-do not mix those scores into the completed no-BOS archives.
+experiment or changes its selection. BOS runs use fresh profiling, selection,
+and test scores for every method; do not mix those scores into the no-BOS archives.

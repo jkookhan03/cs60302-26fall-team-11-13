@@ -52,8 +52,9 @@ The smoke checks cover FP16 scoring, KV cache updates, weight restoration, and r
 
 The [Gemma 4 extension](docs/gemma-experiments.md) runs E2B and E4B on one GPU
 with model-specific weight layers and shared KV-cache producers. See the
-[Gemma results and evidence](docs/gemma-results.md) for measured fit, accuracy,
-paired intervals, and limitations. Its isolated GPU environment is pinned in
+[BOS-inclusive Gemma results](docs/gemma-bos-results.md) for measured fit, accuracy,
+paired intervals, and limitations. The [earlier no-BOS comparison](docs/gemma-results.md)
+is retained separately. Its isolated GPU environment is pinned in
 [`requirements-gemma.txt`](requirements-gemma.txt).
 
 Shared code lives in [`src`](src). Regenerate every notebook after editing the shared code so teammates use identical embedded sources. The pipeline detects profiles from incompatible code or data manifests.

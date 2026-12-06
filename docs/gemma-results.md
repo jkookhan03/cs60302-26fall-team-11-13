@@ -1,4 +1,8 @@
-# Gemma allocation results
+# Gemma allocation results: no-BOS reference
+
+This report preserves the earlier no-BOS experiment. The
+[BOS-inclusive rerun](gemma-bos-results.md) is the primary follow-up; scores from
+the two input formats are never pooled.
 
 Both corrected Gemma 4 runs are complete under the inherited **no-BOS** protocol.
 They support validation reranking over the formula-only candidate at the nominal
@@ -7,8 +11,8 @@ interaction-aware allocation advantage over the sensitivity or independent
 methods, and neither establishes nonzero weight/cache nonadditivity. E2B and
 E4B both fit the tested 24 GB GPU. An independent E2B official-wrapper check
 matches the scorer exactly, but adding BOS substantially lowers BF16 loss on
-the eight profiling documents. Native-format publication claims therefore need
-a separate BOS-inclusive experiment. Gemma 3 4B is deferred pending model access.
+the eight profiling documents. The separate BOS-inclusive experiment addresses
+that input-format limitation. Gemma 3 4B is deferred pending model access.
 
 Only corrected runs are reported below. Initial runs were invalidated because
 a whole-model BF16 cast rounded native FP32 rotary-position (RoPE) buffers.
@@ -200,10 +204,9 @@ These training means must not be compared directly with the test table above.
 [Official-wrapper and BOS evidence](assets/gemma-validation/official-wrapper-bos-e2b.json),
 [executed diagnostic script](../scripts/diagnostics/verify_gemma_native_wrapper.py).
 
-The size of this format effect makes a separately frozen BOS-inclusive protocol
-the next requirement before native-format publication claims: repeat profiling,
-candidate generation, validation selection, and held-out scoring for every
-condition in both models. The diagnostic does not determine quantized-method
+The size of this format effect motivated the separately frozen BOS-inclusive
+protocol, which repeats profiling, candidate generation, validation selection,
+and test scoring for every condition in both models. The diagnostic itself does not determine quantized-method
 rankings with BOS, establish the E4B BOS effect, or prove that BOS fully explains
 the observed quantized-versus-BF16 differences. Current allocation conclusions
 remain conditional on the completed no-BOS protocol.
@@ -260,5 +263,6 @@ reference checks above:
 
 See [execution and audit instructions](gemma-experiments.md) for pinned setup and
 preflight/run and diagnostic commands. Both corrected experiment archives and
-the E2B official-wrapper/BOS diagnostic are complete. A BOS-inclusive experiment
-is required to extend these findings to native input formatting.
+the E2B official-wrapper/BOS diagnostic are complete. See the separate
+[BOS-inclusive report](gemma-bos-results.md) for the corrected format and its
+repeated-test limitations.
