@@ -50,6 +50,12 @@ The smoke checks cover FP16 scoring, KV cache updates, weight restoration, and r
 
 ## Develop and test
 
+The [Gemma 4 extension](docs/gemma-experiments.md) runs E2B and E4B on one GPU
+with model-specific weight layers and shared KV-cache producers. See the
+[Gemma results and evidence](docs/gemma-results.md) for measured fit, accuracy,
+paired intervals, and limitations. Its isolated GPU environment is pinned in
+[`requirements-gemma.txt`](requirements-gemma.txt).
+
 Shared code lives in [`src`](src). Regenerate every notebook after editing the shared code so teammates use identical embedded sources. The pipeline detects profiles from incompatible code or data manifests.
 
 ```sh
@@ -57,4 +63,4 @@ python build_notebooks.py
 python -m unittest discover -s tests -v
 ```
 
-The workflow tests use synthetic scores to exercise checkpointing, merging, validation, and final reporting. The Qwen2 cache integration test also runs when PyTorch and Transformers 4.57.1 are installed.
+The workflow tests use synthetic scores to exercise checkpointing, merging, validation, and final reporting. Qwen2 integration supports the original Transformers 4.57.1 runtime and the Gemma environment. Gemma integration tests use Transformers 5.26.0; GPU dependencies are optional for the remaining tests.

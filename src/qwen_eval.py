@@ -45,10 +45,10 @@ class QuantizedDynamicCache(DynamicCache):
         super().__init__(config=config)
         self.bits = tuple(bits)
 
-    def update(self, key_states, value_states, layer_idx, cache_kwargs=None):
+    def update(self, key_states, value_states, layer_idx, *args, **kwargs):
         bits = self.bits[layer_idx]
         return super().update(
-            qdq(key_states, bits), qdq(value_states, bits), layer_idx, cache_kwargs
+            qdq(key_states, bits), qdq(value_states, bits), layer_idx, *args, **kwargs
         )
 
 

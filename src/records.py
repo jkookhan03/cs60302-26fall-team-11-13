@@ -7,7 +7,7 @@ import json
 import math
 from pathlib import Path
 import tempfile
-from time import monotonic
+from time import monotonic, sleep
 
 from .windows import DATASET_CONFIGURATION, DATASET_ID, DATASET_REVISION, build_manifest
 
@@ -47,7 +47,16 @@ def atomic_write(path, writer):
             temporary.unlink(missing_ok=True)
             raise
     try:
-        temporary.replace(path)
+        # Windows scanners can briefly hold the destination open after a write.
+        # Retry replacement only; keep the old checkpoint intact until success.
+        for attempt in range(6):
+            try:
+                temporary.replace(path)
+                break
+            except PermissionError:
+                if attempt == 5:
+                    raise
+                sleep(0.05 * (attempt + 1))
     finally:
         temporary.unlink(missing_ok=True)
 
