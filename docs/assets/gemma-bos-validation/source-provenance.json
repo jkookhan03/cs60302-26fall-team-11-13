@@ -1,0 +1,42 @@
+{
+  "implementation_commit": "18b4daab9eb990e882f9a1160d2a6e91a3755711",
+  "source_hashes": {
+    "gemma_experiment.py": {
+      "executed_bytes_sha256": "d8a994c532a14051bf6972ca438a045ae697163b0a34030675c0c7927340f666",
+      "lf_normalized_sha256": "d8a994c532a14051bf6972ca438a045ae697163b0a34030675c0c7927340f666",
+      "matches_implementation_commit_ignoring_line_endings": true
+    },
+    "gemma_eval.py": {
+      "executed_bytes_sha256": "fe0fb5d4d68f45b8bfd7da89bd983228cfacc8ebfd117959d0b02258575aec25",
+      "lf_normalized_sha256": "fe0fb5d4d68f45b8bfd7da89bd983228cfacc8ebfd117959d0b02258575aec25",
+      "matches_implementation_commit_ignoring_line_endings": true
+    },
+    "gemma_allocation.py": {
+      "executed_bytes_sha256": "e983cefc612e95aef0910d4269a13aa0a15ce45496eb08d012ae405da7be58a8",
+      "lf_normalized_sha256": "e983cefc612e95aef0910d4269a13aa0a15ce45496eb08d012ae405da7be58a8",
+      "matches_implementation_commit_ignoring_line_endings": true
+    },
+    "allocation.py": {
+      "executed_bytes_sha256": "8f45b6a5d0d97df5e564fd74c75aa008228b7abc6297cce73e0423fba701aa86",
+      "lf_normalized_sha256": "a181c0b90cce12890cb99300812c1c13d550058411319b87f41abc5eab4cc572",
+      "matches_implementation_commit_ignoring_line_endings": true
+    },
+    "records.py": {
+      "executed_bytes_sha256": "f2e7d5c53adeee04c1dc30ef8975396bf6afb9c029607584441ae876d35d2b8d",
+      "lf_normalized_sha256": "d488c66e7361ad2b58cb7e4d965900e335aca4ed4105ed048276fc30ac047583",
+      "matches_implementation_commit_ignoring_line_endings": true
+    },
+    "windows.py": {
+      "executed_bytes_sha256": "0869cf29863516aa1873b138d73a2628a8f6b9762f23d654c9dc06d0aaf8a0a7",
+      "lf_normalized_sha256": "ae61e082b918526fb7dbf5a30270243108b29e8ef2cab12f85939205a260648a",
+      "matches_implementation_commit_ignoring_line_endings": true
+    },
+    "qwen_eval.py": {
+      "executed_bytes_sha256": "e67cd2174a1477f95049c3b7fd6e9ccbd3f096edb3befc4907387ad1568e7104",
+      "lf_normalized_sha256": "d51af2756335ac53d47477c2d456ef0fb0ee2224b0492547bb90c95331036b2d",
+      "matches_implementation_commit_ignoring_line_endings": true
+    }
+  },
+  "bos_protocol_document_sha256": "489aa5bf3640cfbecf92ae3e3670266159b4c973084ec8c8c10703cb8d24bd97",
+  "note": "Protocol source hashes cover executed file bytes. LF-normalized hashes allow comparison with Git blobs across Windows checkout line endings."
+}

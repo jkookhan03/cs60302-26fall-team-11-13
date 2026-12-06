@@ -1,6 +1,7 @@
 """Regression checks for the dataset, allocation, and scorer."""
 
 import unittest
+from unittest.mock import patch
 
 from src.allocation import ALL4, parse_llm_candidates
 from src.windows import iter_documents
@@ -17,6 +18,31 @@ class DataAndPolicyTest(unittest.TestCase):
 
 
 class ScorerIntegrationTest(unittest.TestCase):
+    def test_cache_forwards_old_and_new_transformers_metadata(self):
+        try:
+            import torch
+            from transformers import Qwen2Config
+        except ImportError:
+            self.skipTest("PyTorch and Transformers are optional for local test runs.")
+        from src.qwen_eval import QuantizedDynamicCache, qdq
+
+        config = Qwen2Config(num_hidden_layers=1)
+        cache = QuantizedDynamicCache(config, (4,))
+        states = torch.linspace(-1, 1, 128).reshape(1, 1, 1, 128).half()
+        metadata = {"cache_position": torch.tensor([0])}
+        with patch("src.qwen_eval.DynamicCache.update", autospec=True) as update:
+            cache.update(states, states, 0, metadata)
+            args = update.call_args.args
+            self.assertIs(args[0], cache)
+            torch.testing.assert_close(args[1], qdq(states, 4), rtol=0, atol=0)
+            torch.testing.assert_close(args[2], qdq(states, 4), rtol=0, atol=0)
+            self.assertEqual(args[3], 0)
+            self.assertIs(args[4], metadata)
+            cache.update(states, states, 0, kwargs=metadata)
+            self.assertIs(update.call_args.kwargs["kwargs"], metadata)
+            cache.update(states, states, 0, cache_kwargs=metadata)
+            self.assertIs(update.call_args.kwargs["cache_kwargs"], metadata)
+
     def test_tiny_fp16_qwen_cache_and_768_targets(self):
         try:
             import torch
