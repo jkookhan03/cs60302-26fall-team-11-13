@@ -53,6 +53,7 @@ def select_windows(
     document_count: int,
     sequence_tokens: int,
     seed: int,
+    excluded_documents: set[str] | None = None,
 ) -> list[dict]:
     """Select one contiguous token window per distinct eligible article."""
     documents = sorted(
@@ -61,6 +62,8 @@ def select_windows(
     )
     selected = []
     for document_id, text in documents:
+        if document_id in (excluded_documents or set()):
+            continue
         token_ids = tokenize(text)
         window_count = len(token_ids) - sequence_tokens + 1
         if window_count <= 0:
@@ -105,6 +108,8 @@ def build_manifest(
     test_documents: int = 32,
     sequence_tokens: int = 1024,
     seed: int = 42,
+    model_path: str | None = None,
+    local_files_only: bool = False,
 ) -> dict:
     """Return versioned JSON-ready train, validation and test token windows."""
     from transformers import AutoTokenizer
@@ -120,7 +125,8 @@ def build_manifest(
         raise ValueError("sequence_tokens must be a positive integer.")
 
     tokenizer = AutoTokenizer.from_pretrained(
-        model_id, revision=model_revision, use_fast=True, token=False,
+        model_path or model_id, revision=model_revision, use_fast=True,
+        local_files_only=local_files_only,
     )
 
     def tokenize(text: str) -> list[int]:

@@ -1,6 +1,6 @@
 # CS60302 Fall 2026 · Team 11/13
 
-This project evaluates layer-wise precision choices for model weights (W) and the key/value (KV) cache of Qwen2.5-1.5B on fixed WikiText-2 windows. It uses quantize-dequantize simulation to measure held-out language-model loss.
+This project evaluates layer-wise precision choices for model weights (W) and the key/value (KV) cache of Qwen2.5-1.5B and Llama 3.2 1B on fixed WikiText-2 windows. It uses quantize-dequantize simulation to measure held-out language-model loss.
 
 | Experiment | Comparison |
 | --- | --- |
@@ -8,7 +8,7 @@ This project evaluates layer-wise precision choices for model weights (W) and th
 | B | Compare independent, sensitivity-selected, and interaction-aware allocations under the same 4/8-bit layer budgets. |
 | C (optional) | Compare LLM-proposed layer allocations with a formula baseline under the same constraints. |
 
-The completed runs and slide plan are available in the [final experiment report](docs/final-results.md) and [final presentation outline](docs/final-presentation.md).
+The Qwen results and slide plan are available in the [final experiment report](docs/final-results.md) and [final presentation outline](docs/final-presentation.md). Llama results and their audit instructions are in the [Llama 3.2 1B results report](docs/llama32-1b-results.md) and [Llama result audit guide](docs/llama32-1b-results-audit.md).
 
 ## Start in Colab
 
@@ -47,6 +47,10 @@ The handoff ZIP contains the fixed window manifest, the selected allocations for
 Free-tier GPU availability and session limits vary. [Google Colab FAQ](https://research.google.com/colaboratory/faq.html)
 
 The smoke checks cover FP16 scoring, KV cache updates, weight restoration, and replay with a fixed chunk size. Low-bit differences between token-by-token and chunked scoring are recorded separately. All experiment comparisons use one chunk configuration.
+
+## Linux GPU server
+
+For the single-GPU Llama 3.2 1B workflow, environment setup, staged CLI commands, optional Experiment C, pilot, and Run 09 instructions, see the [Linux server guide](docs/linux-server.md).
 
 ## Develop and test
 

@@ -5,13 +5,14 @@ import math
 from time import monotonic
 from uuid import uuid4
 
-from .allocation import ALL4, LAYER_COUNT, profile_policy
+from .allocation import ALL4, profile_policy
+from .model_config import QWEN
 from .records import (
     DocumentScore, freeze_json, json_text, load_json, profile_inputs_frozen,
     read_csv, save_csv, save_json, score_window,
 )
 
-RANGES = {1: range(0, 7), 2: range(7, 14), 3: range(14, 21), 4: range(21, 28)}
+RANGES = QWEN.profiling_ranges()
 CHANGES = ("w8", "kv8", "both8")
 PROBE_LAYER = 0
 # Large differences in a shared layer's per-document contrasts can change the search order.
@@ -26,11 +27,18 @@ def profile_filename(runner):
     return f"profile_{runner:02d}.csv"
 
 
+def _ranges(ws):
+    return getattr(ws, "profile_ranges", RANGES)
+
+
 def load_sessions(ws, runner, rows):
     """Keep partial sessions and validate identifiers before selecting complete layer jobs."""
     windows = ws.windows("train")
     all_ids = {window["id"] for window in windows}
     probe_ids = {window["id"] for window in windows[:2]}
+    ranges = _ranges(ws)
+    if runner not in ranges:
+        raise ValueError(f"Unknown profile runner: {runner}")
     sessions = {}
     for row in rows:
         if row["protocol_id"] != ws.protocol_id or row["runner"] != str(runner):
@@ -40,7 +48,7 @@ def load_sessions(ws, runner, rows):
             expected = all_ids
         elif layer == PROBE_LAYER and condition in tuple(f"probe_{change}" for change in CHANGES):
             expected = probe_ids
-        elif layer in RANGES[runner] and condition in CHANGES:
+        elif layer in ranges[runner] and condition in CHANGES:
             expected = all_ids
         else:
             raise ValueError(f"{profile_filename(runner)} contains an unexpected layer or condition.")
@@ -65,6 +73,7 @@ def complete_layers(ws, runner, sessions):
     """A layer and its base/probe must come from the same complete session."""
     ids = [window["id"] for window in ws.windows("train")]
     complete = {}
+    ranges = _ranges(ws)
     for tag, session in sessions.items():
         scores = session["scores"]
         if not all((-1, "base", window) in scores for window in ids):
@@ -72,7 +81,7 @@ def complete_layers(ws, runner, sessions):
         if not all((PROBE_LAYER, f"probe_{change}", window) in scores
                    for change in CHANGES for window in ids[:2]):
             continue
-        for layer in RANGES[runner]:
+        for layer in ranges[runner]:
             if all((layer, change, window) in scores for change in CHANGES for window in ids):
                 complete[layer] = (tag, session)
     return complete
@@ -127,21 +136,25 @@ def _pending_repairs(ws, runner, layers, repair_id, sessions, completed):
 
 
 def run_profile(ws, runner, budget, smoke=True, rerun_layers=(), repair_id=1):
-    if type(runner) is not int or runner not in RANGES:
-        raise ValueError("Runner must be 1, 2, 3, or 4.")
+    ranges = _ranges(ws)
+    if type(runner) is not int or runner not in ranges:
+        raise ValueError(f"Runner must be one of {tuple(ranges)}.")
+    layer_range = ranges[runner]
+    n_layers = len(getattr(ws, "all4", ALL4).w)
+    all4 = getattr(ws, "all4", ALL4)
     path = ws.root / profile_filename(runner)
     rows = read_csv(path, PROFILE_FIELDS) if path.exists() else []
     sessions = load_sessions(ws, runner, rows)
     completed = complete_layers(ws, runner, sessions)
     rerun_layers = set(rerun_layers)
-    if not rerun_layers <= set(RANGES[runner]):
+    if not rerun_layers <= set(layer_range):
         raise ValueError("RERUN_LAYERS must belong to this runner.")
-    if profile_inputs_frozen(ws.root) and (rerun_layers or len(completed) != len(RANGES[runner])):
+    if profile_inputs_frozen(ws.root) and (rerun_layers or len(completed) != len(layer_range)):
         raise ValueError("The search inputs are frozen. Use a new DRIVE_FOLDER to write profiles.")
     rerun_layers = _pending_repairs(ws, runner, rerun_layers, repair_id, sessions, completed)
-    layers = [layer for layer in RANGES[runner] if layer not in completed or layer in rerun_layers]
+    layers = [layer for layer in layer_range if layer not in completed or layer in rerun_layers]
     if not layers:
-        print(f"All seven layers are already complete: {path}", flush=True)
+        print(f"All {len(layer_range)} layers are already complete: {path}", flush=True)
         return path
 
     budget.check()
@@ -157,17 +170,17 @@ def run_profile(ws, runner, budget, smoke=True, rerun_layers=(), repair_id=1):
         return _write_condition(ws, path, rows, scorer, session, env, runner, layer,
                                 condition, policy, selected_windows, budget, reused)
 
-    save(-1, "base", ALL4, windows)
+    save(-1, "base", all4, windows)
     probes = {
-        change: save(PROBE_LAYER, f"probe_{change}", profile_policy(PROBE_LAYER, change), windows[:2])
+        change: save(PROBE_LAYER, f"probe_{change}", profile_policy(PROBE_LAYER, change, n_layers), windows[:2])
         for change in CHANGES
     }
     for layer in layers:
         for change in CHANGES:
             reusable = probes[change] if layer == PROBE_LAYER else None
-            save(layer, change, profile_policy(layer, change), windows, reusable)
+            save(layer, change, profile_policy(layer, change, n_layers), windows, reusable)
     save_json(ws.root / "smoke" / f"runner_{runner:02d}_{session}_runtime.json", scorer.runtime_stats())
-    print(f"Runner {runner}: all seven layers saved to {path}", flush=True)
+    print(f"Runner {runner}: all {len(layer_range)} layers saved to {path}", flush=True)
     return path
 
 
@@ -179,10 +192,12 @@ def _effects(scores, layer, window_id, probe=False):
 
 
 def merge_profiles(ws):
-    paths = {runner: ws.root / profile_filename(runner) for runner in RANGES}
+    ranges = _ranges(ws)
+    n_layers = len(getattr(ws, "all4", ALL4).w)
+    paths = {runner: ws.root / profile_filename(runner) for runner in ranges}
     missing = [path.name for path in paths.values() if not path.exists()]
     if missing:
-        raise FileNotFoundError("Upload the four CSVs beside the manifest; missing: " + ", ".join(missing))
+        raise FileNotFoundError("Upload the profile CSVs beside the manifest; missing: " + ", ".join(missing))
     complete = {}
     incomplete = []
     total_rows = total_evaluations = 0
@@ -192,7 +207,7 @@ def merge_profiles(ws):
         sessions = load_sessions(ws, runner, rows)
         assignments = complete_layers(ws, runner, sessions)
         complete.update(assignments)
-        incomplete.extend(layer for layer in RANGES[runner] if layer not in assignments)
+        incomplete.extend(layer for layer in ranges[runner] if layer not in assignments)
         total_rows += len(rows)
         total_evaluations += sum(row["reused"] == "0" for row in rows)
         total_seconds += math.fsum(score.seconds for session in sessions.values()
@@ -217,7 +232,7 @@ def merge_profiles(ws):
                     f"rerun layers {affected} in a common GPU environment."
                 )
     effects = {}
-    for layer in range(LAYER_COUNT):
+    for layer in range(n_layers):
         _, session = complete[layer]
         by_document = [_effects(session["scores"], layer, window_id) for window_id in ids]
         effects[layer] = {key: math.fsum(doc[key] for doc in by_document) / len(by_document)

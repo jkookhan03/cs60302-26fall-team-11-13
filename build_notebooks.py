@@ -5,10 +5,11 @@ from pathlib import Path
 from textwrap import dedent
 
 from src.records import SOURCE_FILES
+from src.model_config import QWEN
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "notebooks"
-RANGES = ((0, 6), (7, 13), (14, 20), (21, 27))
+RANGES = tuple((layers.start, layers.stop - 1) for layers in QWEN.profiling_ranges().values())
 
 COMMON = """\
 # @title Shared run settings

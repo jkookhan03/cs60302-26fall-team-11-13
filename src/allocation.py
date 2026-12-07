@@ -8,8 +8,10 @@ import math
 import random
 
 
-LAYER_COUNT = 28
-HIGH_BIT_LAYERS = LAYER_COUNT // 2
+from .model_config import QWEN
+
+
+LAYER_COUNT = QWEN.n_layers
 CANDIDATE_COUNT = 4
 _ALLOWED_BITS = {4, 8, 16}
 
@@ -22,12 +24,14 @@ class Policy:
     kv: tuple[int, ...]
 
     def __post_init__(self):
+        if len(self.w) <= 0 or len(self.w) % 2 or len(self.kv) != len(self.w):
+            raise ValueError("w and kv must have the same positive even number of layers")
         for axis in ("w", "kv"):
             bits = tuple(getattr(self, axis))
-            if len(bits) != LAYER_COUNT or any(
+            if any(
                 type(bit) is not int or bit not in _ALLOWED_BITS for bit in bits
             ):
-                raise ValueError(f"{axis} must contain {LAYER_COUNT} bit widths from 4, 8, 16")
+                raise ValueError(f"{axis} must contain bit widths from 4, 8, 16")
             object.__setattr__(self, axis, bits)
 
     @property
@@ -52,16 +56,19 @@ FP16 = Policy((16,) * LAYER_COUNT, (16,) * LAYER_COUNT)
 ALL4 = Policy((4,) * LAYER_COUNT, (4,) * LAYER_COUNT)
 
 
-def profile_policy(layer: int, condition: str) -> Policy:
+def profile_policy(layer: int, condition: str, n_layers: int = LAYER_COUNT) -> Policy:
     """Raise the requested axes to 8 bits on one otherwise all-4-bit layer map."""
-    if type(layer) is not int or layer not in range(LAYER_COUNT):
-        raise ValueError(f"Layer must be an integer from 0 to {LAYER_COUNT - 1}")
+    if type(n_layers) is not int or n_layers < 2 or n_layers % 2:
+        raise ValueError("n_layers must be a positive even integer")
+    if type(layer) is not int or layer not in range(n_layers):
+        raise ValueError(f"Layer must be an integer from 0 to {n_layers - 1}")
     if condition not in ("w8", "kv8", "both8"):
         raise ValueError(f"Unsupported profile condition: {condition}")
-    high = ALL4.w[:layer] + (8,) + ALL4.w[layer + 1 :]
+    all4 = (4,) * n_layers
+    high = all4[:layer] + (8,) + all4[layer + 1 :]
     return Policy(
-        high if condition in ("w8", "both8") else ALL4.w,
-        high if condition in ("kv8", "both8") else ALL4.kv,
+        high if condition in ("w8", "both8") else all4,
+        high if condition in ("kv8", "both8") else all4,
     )
 
 
@@ -73,18 +80,20 @@ def _finite(value: float) -> float:
 
 
 def _effect_columns(effects: Mapping[int, Mapping[str, float]]) -> tuple[tuple[float, ...], ...]:
-    if set(effects) != set(range(LAYER_COUNT)):
-        raise ValueError(f"Expected profiles for exactly layers 0 to {LAYER_COUNT - 1}")
+    n_layers = len(effects)
+    if n_layers < 2 or n_layers % 2 or set(effects) != set(range(n_layers)):
+        raise ValueError("Expected profiles for a contiguous positive even number of layers")
     return tuple(
-        tuple(_finite(effects[layer][name]) for layer in range(LAYER_COUNT))
+        tuple(_finite(effects[layer][name]) for layer in range(n_layers))
         for name in ("s_w", "s_kv", "interaction")
     )
 
 
 def _independent_axis(sensitivity: tuple[float, ...]) -> tuple[int, ...]:
     # On a sensitivity tie, a later 8 yields the lexicographically smaller map.
-    high = set(sorted(range(LAYER_COUNT), key=lambda i: (sensitivity[i], -i))[:HIGH_BIT_LAYERS])
-    return tuple(8 if layer in high else 4 for layer in range(LAYER_COUNT))
+    n_layers = len(sensitivity)
+    high = set(sorted(range(n_layers), key=lambda i: (sensitivity[i], -i))[:n_layers // 2])
+    return tuple(8 if layer in high else 4 for layer in range(n_layers))
 
 
 def _one_swap_axis(bits: tuple[int, ...]) -> Iterable[tuple[int, ...]]:
@@ -112,7 +121,7 @@ def _axis_options(bits: tuple[int, ...], sensitivity: tuple[float, ...]):
 def rank_candidates(
     effects: Mapping[int, Mapping[str, float]],
 ) -> tuple[Policy, list[Policy], list[Policy]]:
-    """Return the independent map and the two top-four lists from the same 38,808 neighbors."""
+    """Return the independent map and two top-four lists from its one-swap neighborhood."""
     s_w, s_kv, interaction = _effect_columns(effects)
     independent = Policy(_independent_axis(s_w), _independent_axis(s_kv))
     kv_options = tuple(_axis_options(independent.kv, s_kv))
@@ -153,8 +162,9 @@ def best_policy(
 
 def _check_incumbent(incumbent: Policy) -> None:
     for name, bits in (("w", incumbent.w), ("kv", incumbent.kv)):
-        if bits.count(4) != HIGH_BIT_LAYERS or bits.count(8) != HIGH_BIT_LAYERS:
-            raise ValueError(f"The starting {name} map must have fourteen 4-bit and fourteen 8-bit layers")
+        high_layers = len(bits) // 2
+        if bits.count(4) != high_layers or bits.count(8) != high_layers:
+            raise ValueError(f"The starting {name} map must have {high_layers} 4-bit and {high_layers} 8-bit layers")
 
 
 def _unique_keys(items: list[tuple[str, object]]) -> dict[str, object]:
@@ -170,9 +180,9 @@ def _proposal_axis(bits: tuple[int, ...], swap: object, name: str) -> tuple[int,
     if (
         not isinstance(swap, list)
         or len(swap) != 2
-        or any(type(index) is not int or index not in range(LAYER_COUNT) for index in swap)
+        or any(type(index) is not int or index not in range(len(bits)) for index in swap)
     ):
-        raise ValueError(f"{name} must be null or [8-bit layer, 4-bit layer] using indices 0 through 27")
+        raise ValueError(f"{name} must be null or [8-bit layer, 4-bit layer] using indices 0 through {len(bits) - 1}")
     from8, to8 = swap
     if bits[from8] != 8 or bits[to8] != 4:
         raise ValueError(f"{name} must move one existing 8-bit layer to 4 bits and vice versa")
@@ -207,23 +217,29 @@ def parse_llm_candidates(text: str, independent: Policy) -> list[Policy]:
     return result
 
 
-def llm_prompt(effects: Mapping[int, Mapping[str, float]], independent: Policy) -> str:
+def llm_prompt(
+    effects: Mapping[int, Mapping[str, float]], independent: Policy,
+    model_id: str = "Qwen2.5-1.5B",
+) -> str:
     """Create the optional experiment's proposal-only prompt from train summaries."""
     _check_incumbent(independent)
     s_w, s_kv, interaction = _effect_columns(effects)
     w8 = [i for i, bit in enumerate(independent.w) if bit == 8]
     kv8 = [i for i, bit in enumerate(independent.kv) if bit == 8]
+    n_layers = len(independent.w)
+    high_layers = n_layers // 2
+    high_count = {8: "eight", 14: "fourteen"}.get(high_layers, str(high_layers))
     rows = "\n".join(
-        f"{i},{s_w[i]:.17g},{s_kv[i]:.17g},{interaction[i]:.17g}" for i in range(LAYER_COUNT)
+        f"{i},{s_w[i]:.17g},{s_kv[i]:.17g},{interaction[i]:.17g}" for i in range(n_layers)
     )
     return (
-        "Propose four layer-wise precision allocations to lower next-token NLL for Qwen2.5-1.5B.\n"
+        f"Propose four layer-wise precision allocations to lower next-token NLL for {model_id}.\n"
         "Start each proposal from the same allocation below. For W and KV independently, you may "
         "swap one existing 8-bit layer with one existing 4-bit layer. Change at least one axis, "
-        "with at most one swap per axis. Each axis must retain fourteen 4-bit and fourteen 8-bit layers.\n"
+        f"with at most one swap per axis. Each axis must retain {high_count} 4-bit and {high_count} 8-bit layers.\n"
         "Return four distinct proposals as a JSON array, without explanation. Each entry must have "
         "w_swap and kv_swap. Each value is [layer to demote from 8 to 4, layer to promote from 4 to 8], "
-        "or null to leave that axis unchanged. Layer indices are 0 through 27.\n\n"
+        f"or null to leave that axis unchanged. Layer indices are 0 through {n_layers - 1}.\n\n"
         f"Starting 8-bit W layers: {w8}\n"
         f"Starting 8-bit KV layers: {kv8}\n\n"
         "The table contains per-layer train-set NLL changes in nats/token. "

@@ -9,17 +9,20 @@ from pathlib import Path
 import tempfile
 from time import monotonic
 
+from .model_config import QWEN
+from .allocation import Policy
 from .windows import DATASET_CONFIGURATION, DATASET_ID, DATASET_REVISION, build_manifest
 
-MODEL_ID = "Qwen/Qwen2.5-1.5B"
-MODEL_REVISION = "8faed761d45a263340a0528343f099c05c9a4323"
+MODEL_ID = QWEN.model_id
+MODEL_REVISION = QWEN.revision
 SEQUENCE = 1024
 PREFIX = 256
 SCORED = SEQUENCE - PREFIX
 COUNTS = {"validation": 16, "test": 32}
 SOURCE_FILES = (
     "allocation.py", "pipeline.py", "layer_profile.py", "qwen_eval.py",
-    "records.py", "report.py", "transfers.py", "windows.py",
+    "records.py", "report.py", "transfers.py", "windows.py", "model_config.py",
+    "server_cli.py", "followup.py",
 )
 
 
@@ -114,23 +117,36 @@ class RunBudget:
 
 
 class Workspace:
-    def __init__(self, root, train_documents=8, chunk_tokens=128):
+    def __init__(self, root, train_documents=8, chunk_tokens=128, *,
+                 model_spec=None, single_gpu=False, pilot=False, profile_layers=None):
         if type(train_documents) is not int or train_documents not in (4, 8):
             raise ValueError("TRAIN_DOCUMENTS must be 8, or 4 for the smaller shared profile.")
         if type(chunk_tokens) is not int or chunk_tokens not in (64, 128):
             raise ValueError("CHUNK_TOKENS must be 128, or 64 for the smaller shared chunk.")
+        self.model_spec = model_spec or QWEN
+        self.n_layers = self.model_spec.n_layers
+        self.fp16 = Policy((16,) * self.n_layers, (16,) * self.n_layers)
+        self.all4 = Policy((4,) * self.n_layers, (4,) * self.n_layers)
+        self.pilot = pilot
+        self.profile_ranges = self.model_spec.profiling_ranges(single_gpu)
+        if profile_layers is not None:
+            if not pilot or not profile_layers or not set(profile_layers) <= set(range(self.n_layers)):
+                raise ValueError("Partial layer selection is only supported in an isolated pilot.")
+            self.profile_ranges = {1: tuple(sorted(set(profile_layers)))}
         self.root = Path(root)
         self.root.mkdir(parents=True, exist_ok=True)
         self.chunk_tokens = chunk_tokens
-        self.counts = {"train": train_documents, **COUNTS}
-        self.manifest_path = self.root / f"manifest_train{train_documents}.json"
+        self.counts = ({split: 2 for split in ("train", "validation", "test")} if pilot
+                       else {"train": train_documents, **COUNTS})
+        self.manifest_path = self.root / f"manifest_train{self.counts['train']}.json"
         if self.manifest_path.exists():
             self.manifest = load_json(self.manifest_path)
         else:
             self.manifest = build_manifest(
-                MODEL_ID, MODEL_REVISION, train_documents=train_documents,
-                validation_documents=COUNTS["validation"], test_documents=COUNTS["test"],
+                self.model_spec.model_id, self.model_spec.revision, train_documents=self.counts["train"],
+                validation_documents=self.counts["validation"], test_documents=self.counts["test"],
                 sequence_tokens=SEQUENCE, seed=42,
+                model_path=self.model_spec.model_path, local_files_only=self.model_spec.local_files_only,
             )
             save_json(self.manifest_path, self.manifest)
         self._validate_manifest()
@@ -139,12 +155,14 @@ class Workspace:
         self.protocol_id = digest({
             "sources": source, "manifest": self.manifest,
             "prefix_tokens": PREFIX, "chunk_tokens": chunk_tokens,
+            "model_configuration": self.model_spec.identity(), "pilot": pilot,
+            "profile_ranges": {str(k): list(v) for k, v in self.profile_ranges.items()},
         })
         self._scorer = None
 
     def _validate_manifest(self):
         expected = {
-            "manifest_version": 1, "model_id": MODEL_ID, "model_revision": MODEL_REVISION,
+            "manifest_version": 1, "model_id": self.model_spec.model_id, "model_revision": self.model_spec.revision,
             "dataset_id": DATASET_ID, "dataset_configuration": DATASET_CONFIGURATION,
             "dataset_revision": DATASET_REVISION, "sequence_tokens": SEQUENCE,
             "seed": 42, "document_counts": self.counts,
@@ -165,7 +183,7 @@ class Workspace:
                         or not isinstance(item["document_id"], str)
                         or not item["document_id"].startswith(split + ":")
                         or type(item["start"]) is not int or item["start"] < 0
-                        or len(tokens) != SEQUENCE or any(type(token) is not int or not 0 <= token < 151936
+                        or len(tokens) != SEQUENCE or any(type(token) is not int or not 0 <= token < self.model_spec.vocab_size
                                                          for token in tokens)):
                     raise ValueError(f"{split}: invalid window in manifest.")
                 seen_ids.add(item["id"])
@@ -181,8 +199,14 @@ class Workspace:
         if self._scorer is None:
             from .qwen_eval import QwenScorer
 
-            self._scorer = QwenScorer(MODEL_ID, MODEL_REVISION, PREFIX, self.chunk_tokens)
+            self._scorer = QwenScorer(self.model_spec.model_id, self.model_spec.revision,
+                                      PREFIX, self.chunk_tokens, model_spec=self.model_spec)
         return self._scorer
+
+    def validate_policy(self, policy):
+        if len(policy.w) != self.n_layers or len(policy.kv) != self.n_layers:
+            raise ValueError("Policy layer count belongs to another model.")
+        return policy
 
     def load_plan_file(self, filename):
         path = self.root / filename
@@ -191,6 +215,15 @@ class Workspace:
         result = load_json(path)
         if result.get("protocol_id") != self.protocol_id:
             raise ValueError(f"{filename} comes from a different notebook version or data configuration.")
+        policies = list(result.get("policies", {}).values())
+        if "independent" in result:
+            policies.append(result["independent"])
+        for values in result.get("candidates", {}).values():
+            policies.extend(values)
+        for key in ("sensitivity_candidates", "interaction_candidates"):
+            policies.extend(result.get(key, []))
+        for raw in policies:
+            self.validate_policy(Policy.from_json(raw))
         return result
 
     def check_gpu(self, budget):
@@ -253,7 +286,7 @@ class ScoreCache:
             if key in self.index:
                 raise ValueError(f"Duplicate score in {self.path.name}: {key}")
             self.index[key] = DocumentScore(float(row["nll_sum"]), int(row["n_tokens"]), float(row["seconds"]))
-            if row["measured_by"] not in {"core_validation", "optional_validation", "test"}:
+            if row["measured_by"] not in {"core_validation", "optional_validation", "test", "run09", "pilot_validation", "pilot_test"}:
                 raise ValueError(f"Unknown scoring stage in {self.path.name}.")
             self.owners[key] = row["measured_by"]
             self.vram[key] = {field: float(row[field]) if row[field] else None for field in VRAM_FIELDS}
@@ -264,6 +297,7 @@ class ScoreCache:
         self.new_seconds = 0.0
 
     def evaluate(self, policy, budget):
+        self.ws.validate_policy(policy)
         missing = [item for item in self.windows if (policy.key, item["id"]) not in self.index]
         if missing:
             budget.check()
