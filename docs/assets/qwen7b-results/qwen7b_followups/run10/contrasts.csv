@@ -1,0 +1,4 @@
+contrast,estimate,low,high,same_policy
+validation_reranking,0.0,0.0,0.0,True
+independent_fallback,0.01029357432703757,-0.02489714121028836,0.04574609354954521,False
+total_formula_minus_independent,0.01029357432703757,-0.02489714121028836,0.04574609354954521,False

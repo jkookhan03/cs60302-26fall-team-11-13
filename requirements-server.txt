@@ -1,0 +1,4 @@
+# Match the shared notebooks' Transformers stack; retain the existing CUDA PyTorch.
+transformers==4.57.1
+huggingface-hub==0.36.0
+tokenizers==0.22.1
