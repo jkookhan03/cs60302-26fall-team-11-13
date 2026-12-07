@@ -1,0 +1,4 @@
+run-ab: verified 6 test conditions and 4 paired contrasts.
+run-abc: verified 8 test conditions and 5 paired contrasts.
+run-09: verified 96 document scores and two paired contrasts; 30/32 favor the validated map.
+All reported NLL means and paired intervals reproduce from the archived scores.

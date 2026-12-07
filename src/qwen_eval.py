@@ -1,4 +1,4 @@
-"""A common FP16 Qwen scorer with layerwise weight and live KV QDQ."""
+"""A common FP16 Qwen/Llama scorer with layerwise weight and live KV QDQ."""
 
 from collections.abc import Sequence
 import platform
@@ -9,23 +9,25 @@ import torch.nn.functional as F
 import transformers
 from transformers import AutoModelForCausalLM, DynamicCache
 
+from .model_config import QWEN
 
-GROUP_SIZE = 128
+
+GROUP_SIZE = QWEN.weight_group_size
 SUPPORTED_BITS = (4, 8, 16)
 SMOKE_NLL_ATOL = 0.005
 
 
-def qdq(tensor: torch.Tensor, bits: int) -> torch.Tensor:
+def qdq(tensor: torch.Tensor, bits: int, group_size: int = GROUP_SIZE) -> torch.Tensor:
     """Use one FP16 step per group, but round and reconstruct in FP32."""
     if bits == 16:
         return tensor
     if bits not in (4, 8):
         raise ValueError(f"Unsupported QDQ bit width: {bits}")
-    if tensor.shape[-1] % GROUP_SIZE:
-        raise ValueError(f"QDQ expects groups of {GROUP_SIZE} on the last axis")
+    if tensor.shape[-1] % group_size:
+        raise ValueError(f"QDQ expects groups of {group_size} on the last axis")
 
     qmax = (1 << (bits - 1)) - 1
-    grouped = tensor.reshape(*tensor.shape[:-1], -1, GROUP_SIZE)
+    grouped = tensor.reshape(*tensor.shape[:-1], -1, group_size)
     values = grouped.to(dtype=torch.float32, copy=True)
     magnitude = values.abs().amax(dim=-1, keepdim=True)
     step = (magnitude / qmax).to(torch.float16).float()
@@ -44,11 +46,14 @@ class QuantizedDynamicCache(DynamicCache):
     def __init__(self, config, bits: Sequence[int]):
         super().__init__(config=config)
         self.bits = tuple(bits)
+        self.group_size = getattr(config, "head_dim", config.hidden_size // config.num_attention_heads)
+        if len(self.bits) != config.num_hidden_layers:
+            raise ValueError("KV policy layer count does not match the model.")
 
     def update(self, key_states, value_states, layer_idx, cache_kwargs=None):
         bits = self.bits[layer_idx]
         return super().update(
-            qdq(key_states, bits), qdq(value_states, bits), layer_idx, cache_kwargs
+            qdq(key_states, bits, self.group_size), qdq(value_states, bits, self.group_size), layer_idx, cache_kwargs
         )
 
 
@@ -81,29 +86,43 @@ class QwenScorer:
         chunk_tokens: int = 128,
         device: str = "cuda",
         model=None,
+        model_spec=None,
     ):
         self.device = torch.device(device)
         if self.device.type == "cuda" and not torch.cuda.is_available():
-            raise RuntimeError("Select a GPU runtime before running this notebook.")
+            raise RuntimeError("CUDA is unavailable. Check the NVIDIA driver and CUDA_VISIBLE_DEVICES in your terminal.")
         if prefix_tokens < 1 or chunk_tokens < 1:
             raise ValueError("Prefix and chunk lengths must be positive.")
         if model is None:
             model = AutoModelForCausalLM.from_pretrained(
-                model_id,
+                model_spec.source if model_spec else model_id,
                 revision=model_revision,
+                local_files_only=model_spec.local_files_only if model_spec else False,
                 dtype=torch.float16,
                 attn_implementation="sdpa",
                 use_safetensors=True,
             )
         self.model = model.to(self.device).eval().requires_grad_(False)
-        if self.model.config.model_type != "qwen2":
-            raise ValueError("This scorer expects the Qwen2 decoder architecture.")
+        if self.model.config.model_type not in {"qwen2", "llama"}:
+            raise ValueError("This scorer expects the Qwen2 or Llama decoder architecture.")
+        if model_spec:
+            model_spec.validate_config(self.model.config)
+            if len(self.model.model.layers) != model_spec.n_layers:
+                raise ValueError("Loaded decoder layer count differs from the model configuration.")
+        self.model_spec = model_spec
+        self.kv_group_size = getattr(self.model.config, "head_dim", self.model.config.hidden_size // self.model.config.num_attention_heads)
         self.model_id = model_id
         self.model_revision = model_revision
         self.prefix_tokens = prefix_tokens
         self.chunk_tokens = chunk_tokens
         self._linears = [_decoder_linears(layer) for layer in self.model.model.layers]
         self.n_layers = len(self._linears)
+        if self.model.config.tie_word_embeddings and (
+            self.model.get_input_embeddings().weight.data_ptr() != self.model.get_output_embeddings().weight.data_ptr()
+        ):
+            raise ValueError("The loaded model's embedding and LM head are unexpectedly untied.")
+        if any(linear.weight.shape[-1] % GROUP_SIZE for layer in self._linears for linear in layer):
+            raise ValueError("Decoder weights must support the original 128-element grouping.")
         self._originals = {}
         self._w_bits = [16] * self.n_layers
         self._kv_bits = (16,) * self.n_layers
@@ -124,6 +143,9 @@ class QwenScorer:
             "prefix_tokens": self.prefix_tokens,
             "chunk_tokens": self.chunk_tokens,
             "quant_group_size": GROUP_SIZE,
+            "weight_group_size": GROUP_SIZE,
+            "kv_group_size": self.kv_group_size,
+            "model_configuration": self.model.config.to_dict(),
         }
         if self.device.type == "cuda":
             details["gpu"] = torch.cuda.get_device_name(self.device)
@@ -209,7 +231,7 @@ class QwenScorer:
     def _check_cache_update(self):
         kv_bits = (4,) + (16,) * (self.n_layers - 1)
         cache = QuantizedDynamicCache(self.model.config, kv_bits)
-        key = torch.full((1, 1, 1, GROUP_SIZE), 0.375, device=self.device, dtype=torch.float16)
+        key = torch.full((1, 1, 1, self.kv_group_size), 0.375, device=self.device, dtype=torch.float16)
         key[..., 0] = 1
         value = -key
         first_key, first_value = cache.update(key, value, 0)
@@ -322,6 +344,12 @@ class QwenScorer:
             self.apply_policy(saved_w, saved_kv)
         checks["cache_qdq_and_append"] = True
         checks["smoke_tokens"] = ids.shape[1]
+        checks["smoke_prefix_tokens"] = prefix
+        checks["smoke_chunk_tokens"] = chunk
+        checks["formal_chunk_tokens"] = self.chunk_tokens
         checks["elapsed_seconds"] = monotonic() - started
         checks.update(self.runtime_stats())
         return checks
+
+
+ModelScorer = QwenScorer

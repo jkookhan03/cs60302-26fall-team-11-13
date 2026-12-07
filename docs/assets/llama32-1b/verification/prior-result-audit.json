@@ -1,0 +1,80 @@
+{
+  "status": "pass",
+  "raw_scores": {
+    "profile_export_rows": 398,
+    "profile_measured_windows": 392,
+    "validation_windows": 112,
+    "test_windows": 192,
+    "run09_windows": 128
+  },
+  "protocol_and_locks": "match current source, model, manifest, selections and completion records",
+  "c_excluded": true,
+  "fresh_excluded_articles": 88,
+  "independent_bootstrap_recalculation": {
+    "main": {
+      "interaction_A": [
+        0.0130459594913329,
+        0.00701481834328633,
+        0.01933356544404895
+      ],
+      "gain_B": [
+        -0.005800822195782561,
+        -0.01349856753350984,
+        0.0011634101595189373
+      ],
+      "gain_B_vs_independent": [
+        0.008854559402390515,
+        0.002296232288752182,
+        0.015158606637951901
+      ],
+      "gain_sensitivity_vs_independent": [
+        0.014655381598173076,
+        0.006718713108306847,
+        0.022989759685421187
+      ]
+    },
+    "run09": {
+      "formula_minus_validated": [
+        0.002531999404608777,
+        -0.002617423519618456,
+        0.008230304723219353
+      ],
+      "sensitivity_minus_independent": [
+        -0.014210445128801562,
+        -0.02141756792842351,
+        -0.006703230339520613
+      ]
+    }
+  },
+  "additional_run09_contrasts_exploratory": {
+    "independent_minus_interaction": [
+      0.008932261083034167,
+      0.0030390738654949893,
+      0.01499423725740781
+    ],
+    "sensitivity_minus_interaction": [
+      -0.005278184045767395,
+      -0.012286642947283091,
+      0.0018986966613721138
+    ]
+  },
+  "main_nll": {
+    "fp16": 2.2854195911100996,
+    "independent": 2.48666496971031,
+    "interaction": 2.4778104103079195,
+    "kv_only": 2.3761991935434597,
+    "sensitivity": 2.4720095881121367,
+    "w_only": 2.382839407785617
+  },
+  "fresh_nll": {
+    "independent": 2.429976768411814,
+    "interaction": 2.42104450732878,
+    "interaction_formula_only": 2.4235765067333888,
+    "sensitivity": 2.4157663232830124
+  },
+  "limitations": [
+    "Audit checks exported scores, not a fresh GPU remeasurement.",
+    "Original Run09 sampler absent; reconstructed sampler documented.",
+    "Per-method profiling counts are nominal costs, not separately benchmarked GPU runtimes."
+  ]
+}

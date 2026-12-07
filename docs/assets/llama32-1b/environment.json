@@ -1,0 +1,1 @@
+{"cuda_available": true, "cuda_build": "12.4", "cuda_visible_devices": "0", "packages": {"huggingface-hub": "0.36.2", "matplotlib": "3.10.9", "pyarrow": "20.0.0", "tokenizers": "0.22.2", "torch": "2.6.0", "transformers": "4.57.1"}, "python": "3.10.18", "transformers_reference": "4.57.1", "visible_gpus": ["NVIDIA GeForce RTX 3080"]}

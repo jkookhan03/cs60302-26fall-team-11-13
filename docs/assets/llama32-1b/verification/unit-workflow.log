@@ -1,0 +1,288 @@
+Saved profile_01.csv: layer -1, base, 4 documents
+Saved profile_01.csv: layer 0, probe_w8, 2 documents
+Saved profile_01.csv: layer 0, probe_kv8, 2 documents
+Saved profile_01.csv: layer 0, probe_both8, 2 documents
+Saved profile_01.csv: layer 0, w8, 4 documents
+Saved profile_01.csv: layer -1, base, 4 documents
+Saved profile_01.csv: layer 0, probe_w8, 2 documents
+Saved profile_01.csv: layer 0, probe_kv8, 2 documents
+Saved profile_01.csv: layer 0, probe_both8, 2 documents
+Saved profile_01.csv: layer 0, w8, 4 documents
+Saved profile_01.csv: layer 0, kv8, 4 documents
+Saved profile_01.csv: layer 0, both8, 4 documents
+Saved profile_01.csv: layer 1, w8, 4 documents
+Saved profile_01.csv: layer 1, kv8, 4 documents
+Saved profile_01.csv: layer 1, both8, 4 documents
+Saved profile_01.csv: layer 2, w8, 4 documents
+Saved profile_01.csv: layer 2, kv8, 4 documents
+Saved profile_01.csv: layer 2, both8, 4 documents
+Saved profile_01.csv: layer 3, w8, 4 documents
+Saved profile_01.csv: layer 3, kv8, 4 documents
+Saved profile_01.csv: layer 3, both8, 4 documents
+Saved profile_01.csv: layer 4, w8, 4 documents
+Saved profile_01.csv: layer 4, kv8, 4 documents
+Saved profile_01.csv: layer 4, both8, 4 documents
+Saved profile_01.csv: layer 5, w8, 4 documents
+Saved profile_01.csv: layer 5, kv8, 4 documents
+Saved profile_01.csv: layer 5, both8, 4 documents
+Saved profile_01.csv: layer 6, w8, 4 documents
+Saved profile_01.csv: layer 6, kv8, 4 documents
+Saved profile_01.csv: layer 6, both8, 4 documents
+Saved profile_01.csv: layer 7, w8, 4 documents
+Saved profile_01.csv: layer 7, kv8, 4 documents
+Saved profile_01.csv: layer 7, both8, 4 documents
+Saved profile_01.csv: layer 8, w8, 4 documents
+Saved profile_01.csv: layer 8, kv8, 4 documents
+Saved profile_01.csv: layer 8, both8, 4 documents
+Saved profile_01.csv: layer 9, w8, 4 documents
+Saved profile_01.csv: layer 9, kv8, 4 documents
+Saved profile_01.csv: layer 9, both8, 4 documents
+Saved profile_01.csv: layer 10, w8, 4 documents
+Saved profile_01.csv: layer 10, kv8, 4 documents
+Saved profile_01.csv: layer 10, both8, 4 documents
+Saved profile_01.csv: layer 11, w8, 4 documents
+Saved profile_01.csv: layer 11, kv8, 4 documents
+Saved profile_01.csv: layer 11, both8, 4 documents
+Saved profile_01.csv: layer 12, w8, 4 documents
+Saved profile_01.csv: layer 12, kv8, 4 documents
+Saved profile_01.csv: layer 12, both8, 4 documents
+Saved profile_01.csv: layer 13, w8, 4 documents
+Saved profile_01.csv: layer 13, kv8, 4 documents
+Saved profile_01.csv: layer 13, both8, 4 documents
+Saved profile_01.csv: layer 14, w8, 4 documents
+Saved profile_01.csv: layer 14, kv8, 4 documents
+Saved profile_01.csv: layer 14, both8, 4 documents
+Saved profile_01.csv: layer 15, w8, 4 documents
+Saved profile_01.csv: layer 15, kv8, 4 documents
+Saved profile_01.csv: layer 15, both8, 4 documents
+Runner 1: all 16 layers saved to /tmp/tmp_5678q7z/profile_01.csv
+All 16 layers are already complete: /tmp/tmp_5678q7z/profile_01.csv
+Optional C prompt (train summaries only): /tmp/tmp_5678q7z/optional_c_prompt.txt
+validation: 16 remaining for w_4444444488888888__kv_8888888844444444
+validation: 16 remaining for w_4444444488888888__kv_8888888484444444
+validation: 16 remaining for w_4444444848888888__kv_8888888844444444
+validation: 16 remaining for w_4444444488888888__kv_8888884884444444
+validation: 16 remaining for w_4444444488888888__kv_8888888448444444
+validation: 16 remaining for w_4444444848888888__kv_8888888484444444
+New validation scores this invocation: 96; seconds: 0.0
+Saved policies to /tmp/tmp_5678q7z/policies.json.
+Fill LLM_MODEL and LLM_RESPONSE in notebook 06 using optional_c_prompt.txt, then rerun.
+Prompt path: /tmp/tmp_5678q7z/optional_c_prompt.txt
+validation: 16 remaining for w_8444444448888888__kv_8888888844444444
+validation: 16 remaining for w_4844444484888888__kv_8488888848444444
+validation: 16 remaining for w_4484444488488888__kv_8888888844444444
+validation: 16 remaining for w_4448444488848888__kv_8884888844484444
+New validation scores this invocation: 64; seconds: 0.0
+Locked optional C policies: /tmp/tmp_5678q7z/optional_c_policy.json
+test: 32 remaining for w_ffffffffffffffff__kv_ffffffffffffffff
+test: 32 remaining for w_4444444488888888__kv_ffffffffffffffff
+test: 32 remaining for w_ffffffffffffffff__kv_8888888844444444
+test: 32 remaining for w_4444444488888888__kv_8888888844444444
+New test scores this invocation: 128; seconds: 0.0
+Results and figures saved to /tmp/tmp_5678q7z/results/main/c33a434b7785d1b7
+test: 32 remaining for w_4444444488888888__kv_8888888844444444
+test: 32 remaining for w_4444444488888888__kv_8888888484444444
+Saved profile_01.csv: layer -1, base, 4 documents
+Saved profile_01.csv: layer 0, probe_w8, 2 documents
+Saved profile_01.csv: layer 0, probe_kv8, 2 documents
+Saved profile_01.csv: layer 0, probe_both8, 2 documents
+Saved profile_01.csv: layer 0, w8, 4 documents
+Saved profile_01.csv: layer 0, kv8, 4 documents
+Saved profile_01.csv: layer 0, both8, 4 documents
+Saved profile_01.csv: layer 1, w8, 4 documents
+Saved profile_01.csv: layer 1, kv8, 4 documents
+Saved profile_01.csv: layer -1, base, 4 documents
+Saved profile_01.csv: layer 0, probe_w8, 2 documents
+Saved profile_01.csv: layer 0, probe_kv8, 2 documents
+Saved profile_01.csv: layer 0, probe_both8, 2 documents
+Saved profile_01.csv: layer 1, w8, 4 documents
+Saved profile_01.csv: layer 1, kv8, 4 documents
+Saved profile_01.csv: layer 1, both8, 4 documents
+Saved profile_01.csv: layer 2, w8, 4 documents
+Saved profile_01.csv: layer 2, kv8, 4 documents
+Saved profile_01.csv: layer 2, both8, 4 documents
+Saved profile_01.csv: layer 3, w8, 4 documents
+Saved profile_01.csv: layer 3, kv8, 4 documents
+Saved profile_01.csv: layer 3, both8, 4 documents
+Saved profile_01.csv: layer 4, w8, 4 documents
+Saved profile_01.csv: layer 4, kv8, 4 documents
+Saved profile_01.csv: layer 4, both8, 4 documents
+Saved profile_01.csv: layer 5, w8, 4 documents
+Saved profile_01.csv: layer 5, kv8, 4 documents
+Saved profile_01.csv: layer 5, both8, 4 documents
+Saved profile_01.csv: layer 6, w8, 4 documents
+Saved profile_01.csv: layer 6, kv8, 4 documents
+Saved profile_01.csv: layer 6, both8, 4 documents
+Runner 1: all 7 layers saved to /tmp/tmpa21099bw/profile_01.csv
+Saved profile_02.csv: layer -1, base, 4 documents
+Saved profile_02.csv: layer 0, probe_w8, 2 documents
+Saved profile_02.csv: layer 0, probe_kv8, 2 documents
+Saved profile_02.csv: layer 0, probe_both8, 2 documents
+Saved profile_02.csv: layer 7, w8, 4 documents
+Saved profile_02.csv: layer 7, kv8, 4 documents
+Saved profile_02.csv: layer 7, both8, 4 documents
+Saved profile_02.csv: layer 8, w8, 4 documents
+Saved profile_02.csv: layer 8, kv8, 4 documents
+Saved profile_02.csv: layer 8, both8, 4 documents
+Saved profile_02.csv: layer 9, w8, 4 documents
+Saved profile_02.csv: layer 9, kv8, 4 documents
+Saved profile_02.csv: layer 9, both8, 4 documents
+Saved profile_02.csv: layer 10, w8, 4 documents
+Saved profile_02.csv: layer 10, kv8, 4 documents
+Saved profile_02.csv: layer 10, both8, 4 documents
+Saved profile_02.csv: layer 11, w8, 4 documents
+Saved profile_02.csv: layer 11, kv8, 4 documents
+Saved profile_02.csv: layer 11, both8, 4 documents
+Saved profile_02.csv: layer 12, w8, 4 documents
+Saved profile_02.csv: layer 12, kv8, 4 documents
+Saved profile_02.csv: layer 12, both8, 4 documents
+Saved profile_02.csv: layer 13, w8, 4 documents
+Saved profile_02.csv: layer 13, kv8, 4 documents
+Saved profile_02.csv: layer 13, both8, 4 documents
+Runner 2: all 7 layers saved to /tmp/tmpa21099bw/profile_02.csv
+Saved profile_03.csv: layer -1, base, 4 documents
+Saved profile_03.csv: layer 0, probe_w8, 2 documents
+Saved profile_03.csv: layer 0, probe_kv8, 2 documents
+Saved profile_03.csv: layer 0, probe_both8, 2 documents
+Saved profile_03.csv: layer 14, w8, 4 documents
+Saved profile_03.csv: layer 14, kv8, 4 documents
+Saved profile_03.csv: layer 14, both8, 4 documents
+Saved profile_03.csv: layer 15, w8, 4 documents
+Saved profile_03.csv: layer 15, kv8, 4 documents
+Saved profile_03.csv: layer 15, both8, 4 documents
+Saved profile_03.csv: layer 16, w8, 4 documents
+Saved profile_03.csv: layer 16, kv8, 4 documents
+Saved profile_03.csv: layer 16, both8, 4 documents
+Saved profile_03.csv: layer 17, w8, 4 documents
+Saved profile_03.csv: layer 17, kv8, 4 documents
+Saved profile_03.csv: layer 17, both8, 4 documents
+Saved profile_03.csv: layer 18, w8, 4 documents
+Saved profile_03.csv: layer 18, kv8, 4 documents
+Saved profile_03.csv: layer 18, both8, 4 documents
+Saved profile_03.csv: layer 19, w8, 4 documents
+Saved profile_03.csv: layer 19, kv8, 4 documents
+Saved profile_03.csv: layer 19, both8, 4 documents
+Saved profile_03.csv: layer 20, w8, 4 documents
+Saved profile_03.csv: layer 20, kv8, 4 documents
+Saved profile_03.csv: layer 20, both8, 4 documents
+Runner 3: all 7 layers saved to /tmp/tmpa21099bw/profile_03.csv
+Saved profile_04.csv: layer -1, base, 4 documents
+Saved profile_04.csv: layer 0, probe_w8, 2 documents
+Saved profile_04.csv: layer 0, probe_kv8, 2 documents
+Saved profile_04.csv: layer 0, probe_both8, 2 documents
+Saved profile_04.csv: layer 21, w8, 4 documents
+Saved profile_04.csv: layer 21, kv8, 4 documents
+Saved profile_04.csv: layer 21, both8, 4 documents
+Saved profile_04.csv: layer 22, w8, 4 documents
+Saved profile_04.csv: layer 22, kv8, 4 documents
+Saved profile_04.csv: layer 22, both8, 4 documents
+Saved profile_04.csv: layer 23, w8, 4 documents
+Saved profile_04.csv: layer 23, kv8, 4 documents
+Saved profile_04.csv: layer 23, both8, 4 documents
+Saved profile_04.csv: layer 24, w8, 4 documents
+Saved profile_04.csv: layer 24, kv8, 4 documents
+Saved profile_04.csv: layer 24, both8, 4 documents
+Saved profile_04.csv: layer 25, w8, 4 documents
+Saved profile_04.csv: layer 25, kv8, 4 documents
+Saved profile_04.csv: layer 25, both8, 4 documents
+Saved profile_04.csv: layer 26, w8, 4 documents
+Saved profile_04.csv: layer 26, kv8, 4 documents
+Saved profile_04.csv: layer 26, both8, 4 documents
+Saved profile_04.csv: layer 27, w8, 4 documents
+Saved profile_04.csv: layer 27, kv8, 4 documents
+Saved profile_04.csv: layer 27, both8, 4 documents
+Runner 4: all 7 layers saved to /tmp/tmpa21099bw/profile_04.csv
+All 7 layers are already complete: /tmp/tmpa21099bw/profile_01.csv
+Optional C prompt (train summaries only): /tmp/tmpa21099bw/optional_c_prompt.txt
+validation: 16 remaining for w_4444444444444488888888888888__kv_8888888888888844444444444444
+validation: 16 remaining for w_4444444444444488888888888888__kv_8888888888888484444444444444
+validation: 16 remaining for w_4444444444444848888888888888__kv_8888888888888844444444444444
+validation: 16 remaining for w_4444444444444488888888888888__kv_8888888888888448444444444444
+validation: 16 remaining for w_4444444444444488888888888888__kv_8888888888884884444444444444
+validation: 16 remaining for w_4444444444444848888888888888__kv_8888888888888484444444444444
+New validation scores this invocation: 96; seconds: 0.0
+Saved policies to /tmp/tmpa21099bw/policies.json.
+validation: 16 remaining for w_8444444444444448888888888888__kv_8888888888888844444444444444
+validation: 16 remaining for w_4844444444444448888888888888__kv_8888888888888844444444444444
+validation: 16 remaining for w_4484444444444448888888888888__kv_8888888888888844444444444444
+validation: 16 remaining for w_4448444444444448888888888888__kv_8888888888888844444444444444
+New validation scores this invocation: 64; seconds: 0.0
+Locked optional C policies: /tmp/tmpa21099bw/optional_c_policy.json
+Final test handoff: /tmp/tmpa21099bw/test_inputs.zip
+test: 32 remaining for w_ffffffffffffffffffffffffffff__kv_ffffffffffffffffffffffffffff
+test: 32 remaining for w_4444444444444488888888888888__kv_ffffffffffffffffffffffffffff
+test: 32 remaining for w_ffffffffffffffffffffffffffff__kv_8888888888888844444444444444
+test: 32 remaining for w_4444444444444488888888888888__kv_8888888888888844444444444444
+New test scores this invocation: 128; seconds: 0.0
+Results and figures saved to /tmp/tmpa21099bw/different_drive/results/main/5c0972fb2eb0d783
+Final evaluation already complete: /tmp/tmpa21099bw/different_drive/results/main/5c0972fb2eb0d783
+Final evaluation already complete: /tmp/tmpa21099bw/different_drive/results/main/5c0972fb2eb0d783
+test: 32 remaining for w_ffffffffffffffffffffffffffff__kv_ffffffffffffffffffffffffffff
+test: 32 remaining for w_4444444444444444444444444444__kv_ffffffffffffffffffffffffffff
+test: 32 remaining for w_ffffffffffffffffffffffffffff__kv_4444444444444444444444444444
+test: 32 remaining for w_4444444444444444444444444444__kv_4444444444444444444444444444
+New test scores this invocation: 128; seconds: 0.0
+Results and figures saved to /tmp/tmpj54q25_g/results/uniform_a/5c0972fb2eb0d783
+Saved profile_02.csv: layer -1, base, 4 documents
+Saved profile_02.csv: layer 0, probe_w8, 2 documents
+Saved profile_02.csv: layer 0, probe_kv8, 2 documents
+Saved profile_02.csv: layer 0, probe_both8, 2 documents
+Saved profile_02.csv: layer 7, w8, 4 documents
+Saved profile_02.csv: layer 7, kv8, 4 documents
+Saved profile_02.csv: layer 7, both8, 4 documents
+Saved profile_02.csv: layer 8, w8, 4 documents
+Saved profile_02.csv: layer 8, kv8, 4 documents
+Saved profile_02.csv: layer 8, both8, 4 documents
+Saved profile_02.csv: layer 9, w8, 4 documents
+Saved profile_02.csv: layer 9, kv8, 4 documents
+Saved profile_02.csv: layer 9, both8, 4 documents
+Saved profile_02.csv: layer 10, w8, 4 documents
+Saved profile_02.csv: layer 10, kv8, 4 documents
+Saved profile_02.csv: layer 10, both8, 4 documents
+Saved profile_02.csv: layer 11, w8, 4 documents
+Saved profile_02.csv: layer 11, kv8, 4 documents
+Saved profile_02.csv: layer 11, both8, 4 documents
+Saved profile_02.csv: layer 12, w8, 4 documents
+Saved profile_02.csv: layer 12, kv8, 4 documents
+Saved profile_02.csv: layer 12, both8, 4 documents
+Saved profile_02.csv: layer 13, w8, 4 documents
+Saved profile_02.csv: layer 13, kv8, 4 documents
+Saved profile_02.csv: layer 13, both8, 4 documents
+Runner 2: all 7 layers saved to /tmp/tmpg3n6qn9i/profile_02.csv
+Imported profile_02.csv
+Saved profile_02.csv: layer -1, base, 4 documents
+Saved profile_02.csv: layer 0, probe_w8, 2 documents
+Saved profile_02.csv: layer 0, probe_kv8, 2 documents
+Saved profile_02.csv: layer 0, probe_both8, 2 documents
+Saved profile_02.csv: layer 7, w8, 4 documents
+Saved profile_02.csv: layer 7, kv8, 4 documents
+Saved profile_02.csv: layer 7, both8, 4 documents
+Saved profile_02.csv: layer -1, base, 4 documents
+Saved profile_02.csv: layer 0, probe_w8, 2 documents
+Saved profile_02.csv: layer 0, probe_kv8, 2 documents
+Saved profile_02.csv: layer 0, probe_both8, 2 documents
+Saved profile_02.csv: layer 8, w8, 4 documents
+Saved profile_02.csv: layer 8, kv8, 4 documents
+Saved profile_02.csv: layer 8, both8, 4 documents
+Runner 2: all 7 layers saved to /tmp/tmpg3n6qn9i/profile_02.csv
+All 7 layers are already complete: /tmp/tmpg3n6qn9i/profile_02.csv
+test_document_boundary_and_invalid_llm_output (test_core.DataAndPolicyTest) ... ok
+test_tiny_fp16_qwen_cache_and_768_targets (test_core.ScorerIntegrationTest) ... ok
+test_cache_quantizes_post_rope_kv_and_append_keeps_prior_states (test_llama_scoring.LlamaScorerTest) ... ok
+test_qdq_uses_separate_head_sized_groups_and_preserves_fp16 (test_llama_scoring.LlamaScorerTest) ... ok
+test_shared_scorer_smoke (test_llama_scoring.LlamaScorerTest) ... ok
+test_weight_restore_tied_embeddings_scoring_and_causality (test_llama_scoring.LlamaScorerTest) ... ok
+test_cli_preflight_parser_and_cuda_readiness_guard (test_llama_workflow.LlamaWorkflowTest) ... ok
+test_llama_profile_search_optional_c_test_and_run09_resume (test_llama_workflow.LlamaWorkflowTest) ... ok
+test_manifest_checkpoint_and_policy_cannot_cross_model_or_protocol (test_llama_workflow.LlamaWorkflowTest) ... ok
+test_skipping_optional_c_locks_the_choice_without_opening_test (test_llama_workflow.LlamaWorkflowTest) ... ok
+test_artifact_source_embedding (test_notebooks.NotebookArtifactTest) ... ok
+test_complete_workflow_with_interrupted_runner (test_workflow.ColabWorkflowTest) ... ok
+test_fallback_locks_test_before_any_search (test_workflow.ColabWorkflowTest) ... ok
+test_identical_invalid_replies_count_as_two_attempts (test_workflow.ColabWorkflowTest) ... ok
+test_repair_resumes_and_upload_uses_runner_content (test_workflow.ColabWorkflowTest) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 3.225s
+
+OK
